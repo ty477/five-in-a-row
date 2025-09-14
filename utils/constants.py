@@ -1,0 +1,38 @@
+# 五子棋游戏常量定义
+
+# 棋盘设置
+BOARD_SIZE = 15  # 15x15标准棋盘
+CELL_SIZE = 40   # 每个格子的像素大小
+BOARD_MARGIN = 50  # 棋盘边距
+
+# 棋子类型
+EMPTY = 0
+BLACK = 1
+WHITE = 2
+
+# 游戏状态
+GAME_ONGOING = 0
+GAME_BLACK_WIN = 1
+GAME_WHITE_WIN = 2
+GAME_DRAW = 3
+
+# AI难度等级
+AI_EASY = 1
+AI_MEDIUM = 2
+AI_HARD = 3
+
+# 颜色定义
+COLOR_BOARD = "#DEB887"  # 棋盘颜色
+COLOR_LINE = "#8B4513"   # 线条颜色
+COLOR_BLACK = "#000000"  # 黑棋颜色
+COLOR_WHITE = "#FFFFFF"  # 白棋颜色
+COLOR_HIGHLIGHT = "#FF0000"  # 高亮颜色
+
+# 窗口设置
+WINDOW_WIDTH = BOARD_SIZE * CELL_SIZE + 2 * BOARD_MARGIN + 200  # 额外200px用于控制面板
+WINDOW_HEIGHT = BOARD_SIZE * CELL_SIZE + 2 * BOARD_MARGIN + 100
+
+# 游戏配置
+DEFAULT_AI_LEVEL = AI_MEDIUM
+ENABLE_UNDO = True
+MAX_UNDO_STEPS = 10

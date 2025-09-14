@@ -1,0 +1,147 @@
+name: Build and Release
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: [3.8, 3.9, '3.10', '3.11']
+
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ matrix.python-version }}
+    
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install pytest pytest-cov
+        if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+    
+    - name: Test import modules
+      run: |
+        python -c "
+        import sys
+        sys.path.append('.')
+        try:
+            from game.board import Board
+            from game.rules import GameRules
+            from game.player import HumanPlayer, AIPlayer
+            from ai.simple_ai import SimpleAI
+            from utils.constants import *
+            print('✅ All modules imported successfully')
+        except Exception as e:
+            print(f'❌ Import failed: {e}')
+            sys.exit(1)
+        "
+    
+    - name: Test game logic
+      run: |
+        python -c "
+        import sys
+        sys.path.append('.')
+        from game.board import Board
+        from game.rules import GameRules
+        from utils.constants import *
+        
+        # Test board creation
+        board = Board()
+        assert board.size == 15
+        assert board.is_valid_move(7, 7)
+        
+        # Test move making
+        assert board.make_move(7, 7, BLACK)
+        assert board.get_cell(7, 7) == BLACK
+        assert not board.is_valid_move(7, 7)
+        
+        # Test undo
+        assert board.undo_move()
+        assert board.get_cell(7, 7) == EMPTY
+        
+        print('✅ Game logic tests passed')
+        "
+
+  build-executable:
+    needs: test
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+        
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.10'
+    
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install pyinstaller
+        if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+      shell: bash
+    
+    - name: Build executable
+      run: |
+        pyinstaller --onefile --windowed --name="Gomoku-${{ matrix.os }}" main.py
+      shell: bash
+    
+    - name: Upload artifacts
+      uses: actions/upload-artifact@v3
+      with:
+        name: gomoku-${{ matrix.os }}
+        path: dist/
+
+  release:
+    needs: [test, build-executable]
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Download all artifacts
+      uses: actions/download-artifact@v3
+    
+    - name: Create Release
+      uses: softprops/action-gh-release@v1
+      with:
+        files: |
+          gomoku-windows-latest/*
+          gomoku-macos-latest/*
+          gomoku-ubuntu-latest/*
+        body: |
+          ## 🎮 五子棋游戏 ${{ github.ref_name }}
+          
+          ### 新功能
+          - 完整的五子棋游戏体验
+          - 人机对战和人人对战模式
+          - 三种AI难度等级
+          - 悔棋和重新开始功能
+          
+          ### 下载说明
+          - **Windows**: 下载 `Gomoku-windows-latest.exe`
+          - **macOS**: 下载 `Gomoku-macos-latest`
+          - **Linux**: 下载 `Gomoku-ubuntu-latest`
+          
+          ### 运行方法
+          1. 下载对应平台的可执行文件
+          2. 双击运行即可开始游戏
+          
+          如遇问题请查看 [README.md](README.md) 或提交 Issue。
+        draft: false
+        prerelease: false
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
